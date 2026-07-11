@@ -19,6 +19,7 @@ from modules.map_visualization import (
     build_base_map,
     build_routed_map,
 )
+from modules.presentation_deck import render_presentation_deck
 from modules.road_network import (
     apply_weather_risk_to_graph,
     build_route_explanation,
@@ -89,6 +90,7 @@ def initialize_state():
         "ttt_ai_last_move": None,
         "ttt_status": "Human turn.",
         "last_start_goal": None,
+        "presentation_slide": 1,
     }
     for key, value in defaults.items():
         if key not in st.session_state:
@@ -647,8 +649,368 @@ def format_result_summary(result):
     return f"Found length {result['path_length']}, explored {result['nodes_explored']} nodes"
 
 
+def presentation_slides():
+    return [
+        {
+            "title": "Smart Courier AI",
+            "subtitle": "Intelligent Courier Navigation with BFS, A*, Weather-Aware Routing, ML, Neural Network, and Minimax",
+            "presenter": "Presenter 1",
+            "bullets": [
+                "Project akhir kecerdasan buatan",
+                "Web-based simulation using Streamlit",
+                "Combines formal AI search and real-world map visualization",
+            ],
+            "notes": "Buka dengan menjelaskan bahwa proyek ini menyatukan beberapa topik AI dalam satu simulasi kurir.",
+        },
+        {
+            "title": "Problem Background",
+            "presenter": "Presenter 1",
+            "bullets": [
+                "Courier routing is not only about shortest distance",
+                "Obstacles, weather, congestion, and decisions affect route quality",
+                "Need an explainable route recommendation system",
+            ],
+            "notes": "Tekankan bahwa rute terpendek belum tentu rute terbaik jika ada risiko cuaca atau macet.",
+        },
+        {
+            "title": "Project Objective",
+            "presenter": "Presenter 1",
+            "bullets": [
+                "Simulate intelligent courier navigation",
+                "Compare BFS, A*, and Weather-Aware A*",
+                "Visualize route on grid and OpenStreetMap",
+                "Add energy prediction and game AI module",
+            ],
+            "notes": "Jelaskan target proyek: bukan aplikasi logistik nyata, tetapi simulasi pembelajaran AI yang lengkap.",
+        },
+        {
+            "title": "System Scope",
+            "presenter": "Presenter 1",
+            "bullets": [
+                "8x8 formal grid state space",
+                "Smart courier agent moves from warehouse to customer",
+                "Obstacles and weather risk affect route selection",
+                "Real road map is a geospatial extension",
+            ],
+            "notes": "Bedakan grid formal untuk algoritma AI dan peta jalan asli untuk visualisasi geospasial.",
+        },
+        {
+            "title": "State Space Modeling",
+            "presenter": "Presenter 1",
+            "bullets": [
+                "Initial State: warehouse coordinate, for example (0, 0)",
+                "Actions: Up, Down, Left, Right",
+                "Transition Model: moving changes one grid cell",
+                "Goal Test: courier position equals customer coordinate",
+                "Path Cost: movement cost and optional risk cost",
+            ],
+            "notes": "Contoh sederhana: dari (0, 0), aksi Right membuat posisi menjadi (0, 1).",
+        },
+        {
+            "title": "BFS",
+            "presenter": "Presenter 1",
+            "bullets": [
+                "BFS means Breadth-First Search",
+                "Searches level by level",
+                "Does not use direction estimation",
+                "Good as baseline",
+                "Can explore many nodes",
+            ],
+            "notes": "BFS mudah dijelaskan sebagai pencarian yang merata ke semua arah terdekat.",
+        },
+        {
+            "title": "A* and Manhattan Distance",
+            "presenter": "Presenter 2",
+            "bullets": [
+                "A* uses cost and heuristic",
+                "Formula: f(n) = g(n) + h(n)",
+                "h(n) uses Manhattan Distance",
+                "More directed than BFS",
+            ],
+            "notes": "Jelaskan g(n) sebagai biaya yang sudah ditempuh dan h(n) sebagai perkiraan sisa jarak.",
+            "formula": "f(n) = g(n) + h(n)",
+        },
+        {
+            "title": "Weather-Aware A*",
+            "presenter": "Presenter 2",
+            "bullets": [
+                "Adds weather and traffic penalty",
+                "Route can be longer but safer",
+                "Weighted Cost = Distance + Weather Penalty + Traffic Penalty",
+                "Better for risk-aware routing",
+            ],
+            "notes": "Tekankan trade-off: rute aman bisa sedikit lebih panjang tetapi lebih rendah risiko.",
+            "formula": "Weighted Cost = Distance + Weather Penalty + Traffic Penalty",
+        },
+        {
+            "title": "Bayesian Weather Risk",
+            "presenter": "Presenter 2",
+            "bullets": [
+                "Weather affects traffic probability",
+                "P(Traffic | Weather)",
+                "Cerah, Hujan Ringan, Hujan Sedang, Hujan Deras",
+                "Simulated probability, not live weather data",
+            ],
+            "notes": "Sebutkan bahwa probabilitas digunakan untuk edukasi dan bukan data cuaca langsung.",
+            "formula": "P(Traffic | Weather)",
+        },
+        {
+            "title": "ML and Neural Network",
+            "presenter": "Presenter 2",
+            "bullets": [
+                "Linear Regression predicts remaining courier energy",
+                "MLPRegressor acts as basic Neural Network",
+                "Input: route length, obstacle count, weather",
+                "Output: predicted remaining energy",
+                "Uses synthetic educational data",
+            ],
+            "notes": "Jelaskan bahwa model prediksi energi bersifat simulasi dengan data buatan.",
+        },
+        {
+            "title": "Tic-Tac-Toe AI",
+            "presenter": "Presenter 2",
+            "bullets": [
+                "Mini-game unlocked after courier reaches customer",
+                "Human = X",
+                "AI = O",
+                "AI uses Minimax",
+                "Alpha-Beta Pruning reduces unnecessary search",
+            ],
+            "notes": "Hubungkan modul ini dengan adversarial decision making dalam capstone AI.",
+        },
+        {
+            "title": "Interactive Map Breakthrough",
+            "presenter": "Presenter 3",
+            "bullets": [
+                "Early version used straight grid-to-map lines",
+                "Problem: route cut through buildings, parks, or cemetery",
+                "Fixed using OpenStreetMap road network",
+                "OSMnx + NetworkX now route through real road graph",
+                "Folium renders interactive map",
+            ],
+            "notes": "Ini bagian showcase. Tunjukkan bahwa route sekarang mengikuti jalan asli, bukan garis lurus.",
+        },
+        {
+            "title": "Explainable Route Recommendation",
+            "presenter": "Presenter 3",
+            "bullets": [
+                "System explains why a route is selected",
+                "Shows road names",
+                "Shows risk-weighted cost",
+                "Shows avoided risky corridors",
+                "Distinguishes shortest route and recommended route",
+            ],
+            "notes": "Tekankan explainability: pengguna bisa membaca alasan, bukan hanya menerima output.",
+        },
+        {
+            "title": "Technical Challenges Fixed",
+            "presenter": "Presenter 3",
+            "bullets": [
+                "Map disappeared after route calculation",
+                "Fixed by rendering Folium HTML directly through components.html",
+                "Route lines were missing",
+                "Fixed coordinate geometry and PolyLine rendering",
+                "Separated grid route from real road route",
+            ],
+            "notes": "Sampaikan sebagai proses engineering: bug ditemukan, dianalisis, lalu diperbaiki dengan solusi stabil.",
+        },
+        {
+            "title": "Conclusion and Future Ideas",
+            "presenter": "Presenter 3",
+            "bullets": [
+                "Project meets AI capstone requirements",
+                "Combines search, probability, ML, neural network, minimax, and map visualization",
+                "Future: real weather API, real traffic API, multi-courier optimization",
+                "Future: delivery priority, OSRM/GraphHopper, mobile dashboard",
+                "Future: historical delivery dataset and smarter energy model",
+            ],
+            "notes": "Tutup dengan menyebut hasil utama dan arah pengembangan yang realistis.",
+        },
+    ]
+
+
+def presentation_dictionary_entries():
+    terms = [
+        ("BFS", "Breadth-First Search, algoritma yang mencari rute dengan mengecek titik terdekat secara bertahap."),
+        ("A*", "Algoritma pencarian yang memakai biaya dan perkiraan jarak agar lebih terarah."),
+        ("Heuristic", "Perkiraan sederhana untuk membantu algoritma memilih arah yang menjanjikan."),
+        ("Manhattan Distance", "Jarak grid berdasarkan beda baris ditambah beda kolom."),
+        ("Node", "Titik dalam graph, misalnya sel grid atau titik jalan."),
+        ("Edge", "Hubungan antar titik, misalnya segmen jalan."),
+        ("Weighted Cost", "Biaya total setelah jarak ditambah penalty risiko."),
+        ("Weather Penalty", "Tambahan biaya karena risiko cuaca simulasi."),
+        ("Traffic Penalty", "Tambahan biaya karena peluang macet simulasi."),
+        ("Bayesian Probability", "Cara membaca peluang berdasarkan kondisi yang diketahui."),
+        ("Machine Learning", "Metode komputer belajar pola dari data untuk prediksi."),
+        ("Neural Network", "Model prediksi berlapis yang bisa menangkap pola non-linear."),
+        ("Minimax", "Algoritma game yang memilih langkah terbaik dengan mempertimbangkan lawan."),
+        ("Alpha-Beta Pruning", "Teknik memotong cabang pencarian yang tidak perlu."),
+        ("OpenStreetMap", "Peta terbuka dari komunitas."),
+        ("OSMnx", "Library untuk mengambil jaringan jalan dari OpenStreetMap."),
+        ("NetworkX", "Library untuk menghitung graph seperti jaringan jalan."),
+        ("Folium", "Library untuk membuat peta interaktif berbasis Leaflet."),
+        ("Route Geometry", "Daftar koordinat yang membentuk garis rute di peta."),
+        ("Session State", "Penyimpanan sementara Streamlit agar data tidak hilang saat rerun."),
+    ]
+    return pd.DataFrame(terms, columns=["Technical Term", "Penjelasan sederhana"])
+
+
+def render_presentation_tab():
+    slides = presentation_slides()
+    total_slides = len(slides)
+    st.subheader("Presentation")
+    st.caption("Pitch-deck mode untuk UAS Smart Courier AI. Total target durasi: 7-10 menit.")
+
+    st.markdown(
+        """
+<style>
+.presentation-slide {
+    background: linear-gradient(135deg, #111827 0%, #1f2937 58%, #0f172a 100%);
+    border: 1px solid rgba(96, 165, 250, 0.35);
+    border-radius: 12px;
+    padding: 34px 38px;
+    margin: 10px 0 18px 0;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+}
+.presentation-kicker {
+    color: #93c5fd;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+.presentation-title {
+    color: #f8fafc;
+    font-size: 2.5rem;
+    font-weight: 800;
+    margin: 8px 0 4px 0;
+}
+.presentation-subtitle {
+    color: #cbd5e1;
+    font-size: 1.05rem;
+    margin-bottom: 22px;
+}
+.presentation-bullets li {
+    color: #e5e7eb;
+    font-size: 1.12rem;
+    margin: 10px 0;
+}
+.presentation-badge {
+    display: inline-block;
+    color: #fee2e2;
+    background: rgba(239, 68, 68, 0.18);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-weight: 700;
+}
+</style>
+""",
+        unsafe_allow_html=True,
+    )
+
+    if st.button("Start Presentation", key="start_presentation"):
+        st.session_state.presentation_slide = 1
+
+    nav_col1, nav_col2, nav_col3 = st.columns([1, 2, 1])
+    with nav_col1:
+        if st.button("Previous Slide", disabled=st.session_state.presentation_slide <= 1):
+            st.session_state.presentation_slide -= 1
+    with nav_col2:
+        selected_slide = st.selectbox(
+            "Jump to Slide",
+            range(1, total_slides + 1),
+            index=st.session_state.presentation_slide - 1,
+            format_func=lambda value: f"Slide {value}: {slides[value - 1]['title']}",
+        )
+        st.session_state.presentation_slide = selected_slide
+    with nav_col3:
+        if st.button("Next Slide", disabled=st.session_state.presentation_slide >= total_slides):
+            st.session_state.presentation_slide += 1
+
+    current_index = st.session_state.presentation_slide - 1
+    slide = slides[current_index]
+    progress_value = st.session_state.presentation_slide / total_slides
+    st.progress(progress_value, text=f"Slide {st.session_state.presentation_slide} of {total_slides}")
+
+    bullet_html = "".join(f"<li>{bullet}</li>" for bullet in slide["bullets"])
+    subtitle_html = f"<div class='presentation-subtitle'>{slide.get('subtitle', '')}</div>" if slide.get("subtitle") else ""
+    st.markdown(
+        f"""
+<div class="presentation-slide">
+    <div class="presentation-kicker">Slide {st.session_state.presentation_slide} of {total_slides}</div>
+    <div class="presentation-title">{slide['title']}</div>
+    {subtitle_html}
+    <span class="presentation-badge">{slide['presenter']}</span>
+    <ul class="presentation-bullets">{bullet_html}</ul>
+</div>
+""",
+        unsafe_allow_html=True,
+    )
+    if slide.get("formula"):
+        st.code(slide["formula"])
+    with st.expander("Speaker Notes", expanded=True):
+        st.write(slide["notes"])
+
+    with st.expander("Full Presentation Overview"):
+        overview_df = pd.DataFrame(
+            [
+                {
+                    "Slide": index + 1,
+                    "Title": item["title"],
+                    "Presenter": item["presenter"],
+                    "Cue": item["bullets"][0],
+                }
+                for index, item in enumerate(slides)
+            ]
+        )
+        st.dataframe(overview_df, width="stretch")
+
+    with st.expander("Table of Contents"):
+        for index, item in enumerate(slides, start=1):
+            st.write(f"{index}. {item['title']} - {item['presenter']}")
+
+    with st.expander("Presentation Flow for 3 People", expanded=True):
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {
+                        "Presenter": "Presenter 1 - isi nama",
+                        "Slides": "1-6",
+                        "Focus": "Background, objective, state space, BFS",
+                        "Speaking cue": "Mulai dari masalah dan model dasar AI.",
+                        "Estimated duration": "3 minutes",
+                    },
+                    {
+                        "Presenter": "Presenter 2 - isi nama",
+                        "Slides": "7-11",
+                        "Focus": "A*, weather-aware routing, Bayes, ML, NN, Minimax",
+                        "Speaking cue": "Jelaskan metode AI dan rumus kunci.",
+                        "Estimated duration": "3-4 minutes",
+                    },
+                    {
+                        "Presenter": "Presenter 3 - isi nama",
+                        "Slides": "12-15",
+                        "Focus": "Interactive map, bug fixes, explainability, conclusion",
+                        "Speaking cue": "Tunjukkan breakthrough map dan penutup.",
+                        "Estimated duration": "3 minutes",
+                    },
+                ]
+            ),
+            width="stretch",
+        )
+
+    with st.expander("Technical Dictionary"):
+        st.dataframe(presentation_dictionary_entries(), width="stretch")
+
+
 def main():
     st.set_page_config(page_title="Smart Courier AI", layout="wide")
+
+    current_url = str(getattr(st.context, "url", "") or "")
+    if current_url.rstrip("/").endswith("/presentation"):
+        render_presentation_deck()
+        return
+
     initialize_state()
 
     st.title("Smart Courier AI")
@@ -1297,34 +1659,102 @@ def main():
             st.info("Klik Compare BFS vs A* untuk melihat tabel perbandingan tiga algoritma.")
 
     with tab_energy:
+        st.subheader("Weather Risk and Energy Prediction")
+        st.caption(
+            "Flow: pilih cuaca, isi parameter rute, lalu klik tombol prediksi. "
+            "Bisa manual tanpa harus menjalankan A* dulu."
+        )
+
+        input_col1, input_col2 = st.columns(2)
+        with input_col1:
+            energy_input_mode = st.radio(
+                "Mode input prediksi energi",
+                ["Manual", "Gunakan hasil A* jika tersedia"],
+                horizontal=True,
+            )
+            selected_weather = st.selectbox(
+                "Cuaca untuk analisis dan prediksi",
+                ["Cerah", "Hujan"],
+                index=0 if weather == "Cerah" else 1,
+                key="energy_weather_input",
+            )
+        with input_col2:
+            default_route_length = (
+                int(st.session_state.astar_result["path_length"])
+                if st.session_state.astar_result and st.session_state.astar_result["found"]
+                else 6
+            )
+            default_obstacle_count = len(st.session_state.obstacles) or 1
+            manual_route_length = st.number_input(
+                "Panjang rute / route length (langkah)",
+                min_value=0,
+                max_value=100,
+                value=default_route_length,
+                step=1,
+            )
+            manual_obstacle_count = st.number_input(
+                "Jumlah rintangan di sekitar rute",
+                min_value=0,
+                max_value=64,
+                value=default_obstacle_count,
+                step=1,
+            )
+
+        if (
+            energy_input_mode == "Gunakan hasil A* jika tersedia"
+            and st.session_state.astar_result
+            and st.session_state.astar_result["found"]
+        ):
+            route_length = st.session_state.astar_result["path_length"]
+            obstacle_count = len(st.session_state.obstacles)
+            input_source = "Otomatis dari hasil A*"
+        else:
+            route_length = int(manual_route_length)
+            obstacle_count = int(manual_obstacle_count)
+            input_source = "Manual"
+
         st.subheader("Weather Risk Analysis")
-        weather_risk = calculate_weather_risk(weather)
+        weather_risk = calculate_weather_risk(selected_weather)
         weather_col1, weather_col2, weather_col3 = st.columns(3)
-        weather_col1.metric("Weather", weather_risk["weather"])
+        weather_col1.metric("Cuaca", weather_risk["weather"])
         weather_col2.metric(
             f"P(Macet | {weather_risk['weather']})",
             f"{weather_risk['jam_probability']:.2f}",
         )
         weather_col3.metric("Risk Level", weather_risk["risk_level"])
-        st.write(f"Recommendation: {weather_risk['recommendation']}")
+        st.write(f"Rekomendasi: {weather_risk['recommendation']}")
         st.info(
-            "This is a simulation using predefined conditional probabilities, "
-            "not a real-time weather or traffic system."
+            "Analisis ini memakai probabilitas simulasi, bukan data cuaca atau traffic real-time."
         )
 
         st.subheader("Energy Prediction")
-        if st.session_state.astar_result is None:
-            st.info("Run A* first to calculate energy prediction.")
-        elif not st.session_state.astar_result["found"]:
-            st.warning("A* did not find a valid path, so energy prediction is skipped.")
+        st.write(
+            f"Input aktif: **{input_source}** | Route length = **{route_length}** | "
+            f"Rintangan = **{obstacle_count}** | Cuaca = **{selected_weather}**"
+        )
+
+        predict_clicked = st.button("Prediksi Energi", type="primary")
+        if not predict_clicked:
+            st.info("Isi input di atas lalu klik Prediksi Energi.")
         else:
-            route_length = st.session_state.astar_result["path_length"]
-            obstacle_count = len(st.session_state.obstacles)
-            linear_energy = predict_energy_remaining(route_length, obstacle_count, weather)
-            neural_energy = predict_neural_energy_remaining(route_length, obstacle_count, weather)
-            st.write(
-                f"Model inputs: route length = {route_length}, obstacles = "
-                f"{obstacle_count}, weather = {weather}. Dataset: synthetic."
+            linear_energy = predict_energy_remaining(route_length, obstacle_count, selected_weather)
+            neural_energy = predict_neural_energy_remaining(route_length, obstacle_count, selected_weather)
+            avg_energy = (linear_energy + neural_energy) / 2
+            metric_col1, metric_col2, metric_col3 = st.columns(3)
+            metric_col1.metric("Linear Regression", f"{linear_energy:.2f}%")
+            metric_col2.metric("Neural Network", f"{neural_energy:.2f}%")
+            metric_col3.metric("Rata-rata Prediksi", f"{avg_energy:.2f}%")
+
+            if avg_energy >= 70:
+                st.success(f"Energi cukup ({avg_energy:.1f}%) - rute aman ditempuh.")
+            elif avg_energy >= 40:
+                st.warning(f"Energi sedang ({avg_energy:.1f}%) - rute masih mungkin, tetapi perlu perhatian.")
+            else:
+                st.error(f"Energi rendah ({avg_energy:.1f}%) - sebaiknya cari rute lain atau isi ulang energi.")
+
+            st.caption(
+                "Model memakai data sintetis. Semakin panjang rute, semakin banyak rintangan, "
+                "dan cuaca hujan biasanya membuat prediksi sisa energi lebih rendah."
             )
             st.dataframe(
                 pd.DataFrame(
@@ -1332,21 +1762,16 @@ def main():
                         {
                             "Model": "Linear Regression",
                             "Predicted Energy": f"{linear_energy:.2f}%",
-                            "Model Type": "Machine Learning",
+                            "Keterangan": "Model machine learning linear sederhana",
                         },
                         {
                             "Model": "MLPRegressor",
                             "Predicted Energy": f"{neural_energy:.2f}%",
-                            "Model Type": "Neural Network",
+                            "Keterangan": "Model neural network sederhana",
                         },
                     ]
                 ),
                 width="stretch",
-            )
-            st.write(
-                "Linear Regression models a simpler linear relationship. "
-                "MLPRegressor can model more complex nonlinear relationships. "
-                "Both predictions are educational simulations based on synthetic data."
             )
 
     with tab_ttt:
