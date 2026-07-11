@@ -1,4 +1,7 @@
-import folium
+try:
+    import folium
+except ImportError:
+    folium = None
 
 from modules.road_network import route_gdf_to_latlon, route_to_gdf_safe
 
@@ -12,6 +15,45 @@ CITY_CENTERS = {
 DEFAULT_CITY = "Jakarta"
 DEFAULT_LAT_STEP = -0.003
 DEFAULT_LON_STEP = 0.003
+
+
+class DependencyMissingMap:
+    def __init__(self, package_name):
+        self.package_name = package_name
+
+    def get_root(self):
+        return self
+
+    def render(self):
+        return f"""
+        <div style="
+            min-height: 620px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #111827;
+            color: #f8fafc;
+            border: 1px solid #ef4444;
+            border-radius: 12px;
+            font-family: system-ui, sans-serif;
+            padding: 32px;
+            text-align: center;
+        ">
+            <div>
+                <h2 style="margin: 0 0 12px;">Map dependency is missing</h2>
+                <p style="margin: 0 0 8px;">
+                    Package <strong>{self.package_name}</strong> belum terinstall di environment deploy.
+                </p>
+                <p style="margin: 0;">
+                    Pastikan <code>requirements.txt</code> sudah dipush ke GitHub, lalu Clear cache and reboot di Streamlit Cloud.
+                </p>
+            </div>
+        </div>
+        """
+
+    def save(self, path):
+        with open(path, "w", encoding="utf-8") as file:
+            file.write(self.render())
 
 
 def grid_to_latlon(
@@ -48,6 +90,9 @@ def create_courier_map(
     shortest_segments=None,
     weather_segments=None,
 ):
+    if folium is None:
+        return DependencyMissingMap("folium")
+
     city_map = folium.Map(
         location=[center_lat, center_lon],
         zoom_start=14,
@@ -145,6 +190,9 @@ def build_interactive_road_map(
     shortest_segments=None,
     weather_segments=None,
 ):
+    if folium is None:
+        return DependencyMissingMap("folium")
+
     center_lat, center_lon = city_center
     city_map = folium.Map(
         location=[center_lat, center_lon],

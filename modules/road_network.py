@@ -1,8 +1,16 @@
 import math
 
-import networkx as nx
-import osmnx as ox
 import streamlit as st
+
+try:
+    import networkx as nx
+except ImportError:
+    nx = None
+
+try:
+    import osmnx as ox
+except ImportError:
+    ox = None
 
 
 DEFAULT_DRIVING_SPEED_MPS = 13.89
@@ -10,6 +18,12 @@ DEFAULT_DRIVING_SPEED_MPS = 13.89
 
 @st.cache_resource(show_spinner=False)
 def load_street_graph(center_lat, center_lon, distance_m=5000, network_type="drive"):
+    if ox is None:
+        raise RuntimeError(
+            "OSMnx is not installed in this deployment environment. "
+            "The dashboard still works, but real-road routing needs osmnx in requirements.txt."
+        )
+
     try:
         return ox.graph_from_point(
             (center_lat, center_lon),
@@ -25,6 +39,9 @@ def load_street_graph(center_lat, center_lon, distance_m=5000, network_type="dri
 
 
 def snap_to_nearest_node(graph, latitude, longitude):
+    if ox is None:
+        raise ValueError("OSMnx is not installed, so nearest-road snapping is unavailable.")
+
     try:
         node_id = ox.distance.nearest_nodes(graph, X=longitude, Y=latitude)
         node_data = graph.nodes[node_id]
@@ -39,6 +56,11 @@ def calculate_shortest_road_route(
     destination_node,
     weight="length",
 ):
+    if nx is None:
+        raise RuntimeError(
+            "NetworkX is not installed in this deployment environment, so road routing is unavailable."
+        )
+
     if origin_node == destination_node:
         return {
             "route_nodes": [origin_node],
@@ -118,6 +140,11 @@ def apply_weather_risk_to_graph(
 
 
 def calculate_weather_aware_road_route(graph, origin_node, destination_node):
+    if nx is None:
+        raise RuntimeError(
+            "NetworkX is not installed in this deployment environment, so weather-aware road routing is unavailable."
+        )
+
     if origin_node == destination_node:
         return {
             "route_nodes": [origin_node],
@@ -170,6 +197,8 @@ def route_nodes_to_geometry(graph, route_nodes):
 
 def route_to_gdf_safe(graph, route_nodes, weight="length"):
     if len(route_nodes) < 2:
+        return None
+    if ox is None:
         return None
     try:
         return ox.routing.route_to_gdf(graph, route_nodes, weight=weight)

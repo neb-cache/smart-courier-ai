@@ -7,7 +7,7 @@ try:
     from sklearn.neural_network import MLPRegressor
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
-except ModuleNotFoundError:
+except ImportError:
     ConvergenceWarning = Warning
     LinearRegression = None
     MLPRegressor = None
