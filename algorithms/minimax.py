@@ -41,7 +41,11 @@ def minimax_alpha_beta(board, depth, alpha, beta, is_maximizing, log=None):
 
     winner = check_winner(board)
     if winner is not None:
-        return evaluate_board(board)
+        if winner == "O":
+            return 10 - depth
+        if winner == "X":
+            return depth - 10
+        return 0
 
     moves = available_moves(board)
 
@@ -64,6 +68,7 @@ def minimax_alpha_beta(board, depth, alpha, beta, is_maximizing, log=None):
                             "Alpha": alpha,
                             "Beta": beta,
                             "Pruned Move": pruned_move,
+                            "Player Type": "MAX",
                             "Reason": "Cutoff reached because beta <= alpha.",
                         }
                     )
@@ -89,6 +94,7 @@ def minimax_alpha_beta(board, depth, alpha, beta, is_maximizing, log=None):
                         "Alpha": alpha,
                         "Beta": beta,
                         "Pruned Move": pruned_move,
+                        "Player Type": "MIN",
                         "Reason": "Cutoff reached because beta <= alpha.",
                     }
                 )
@@ -123,21 +129,3 @@ def find_best_move(board):
         "score": best_score if best_move is not None else evaluate_board(board),
         "log": pruning_log,
     }
-
-
-def minimax_placeholder_tree():
-    return {
-        "root": "MAX",
-        "moves": {
-            "Move A": {"player": "MIN", "leaves": [8, 4]},
-            "Move B": {"player": "MIN", "leaves": [9, 2]},
-        },
-        "root_value": 4,
-    }
-
-
-def alpha_beta_pruning_explanation():
-    return (
-        "Root value = 4. Leaf dengan value 2 dipruning karena MIN sudah "
-        "menemukan value yang lebih buruk dari alpha threshold saat ini."
-    )

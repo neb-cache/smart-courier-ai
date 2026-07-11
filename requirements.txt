@@ -1,5 +1,11 @@
-streamlit
-numpy
-pandas
-scikit-learn
-matplotlib
+streamlit==1.58.0
+numpy==2.2.6
+pandas==2.3.3
+scikit-learn==1.7.2
+matplotlib==3.10.9
+pytest==9.1.1
+folium==0.20.0
+branca==0.8.2
+streamlit-folium==0.26.2
+osmnx==2.0.7
+networkx==3.4.2
